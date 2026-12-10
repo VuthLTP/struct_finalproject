@@ -47,7 +47,10 @@ class StudentPanel extends JPanel {
         Map<Integer, Integer> waitingByLine = snapshot.waitingByLine();
         if (waitingByLine != null && !waitingByLine.isEmpty()) {
             waitingByLine.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
+                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
+                    .reversed()
+                    .thenComparingInt(Map.Entry::getKey))
+                .limit(5)
                 .forEach(entry -> lines.add(
                     "Ligne " + entry.getKey() + " : " + entry.getValue() + " clients."
                 ));

@@ -5,10 +5,14 @@ import com.transit.model.Node;
 import com.transit.model.Time;
 import com.transit.trip.Roads;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
 import java.util.Random;
 
 /**
@@ -24,6 +28,7 @@ public final class Uber implements Agent {
     private final Movement movement;
     private final Random random;
     private final UberRequests requests;
+    private final String dispatchStategy;
 
     private final Deque<Integer> route = new ArrayDeque<>();
     private Customer customer;
@@ -40,6 +45,7 @@ public final class Uber implements Agent {
         this.movement = new Movement(map, startNode);
         this.random = random;
         this.requests = requests;
+        this.dispatchStategy = resolveDispatchStrategy();
     }
 
     @Override
@@ -62,6 +68,14 @@ public final class Uber implements Agent {
         movement.step();
     }
 
+    private void claimRequest() {
+        if ("fifo".equals(dispatchStategy)) {
+            claimFifoRequest();
+        } else {
+            claimNearestRequest();
+        }
+    }
+
     /**
      * Essaie les demandes ouvertes de la plus proche à la plus lointaine ; un autre Uber peut gagner n'importe laquelle.
      */
@@ -78,6 +92,42 @@ public final class Uber implements Agent {
                 return;
             }
         }
+    }
+
+    /**
+     * Essaie les demandes ouvertes en ordre FIFO (premier arrivé, premier servi) depuis la file de {@link UberRequests} ;
+     * plusieurs Uber peuvent tenter le même client et {@link Customer#tryClaim()} départage.
+     */
+
+    private void claimFifoRequest() {
+        while (requests.peekFifo() != null) {
+            Customer candidate = requests.pollFifo();
+            if (candidate != null && candidate.tryClaim()) {
+                customer = candidate;
+                onBoard = false;
+                driveTo(candidate.currentRide().from());
+                return;
+            }
+        }
+    }
+
+    private static String resolveDispatchStrategy() {
+        Properties properties = new Properties();
+
+        try (InputStream in = Uber.class.getResourceAsStream("/simulation.properties")) {
+            if (in != null) {
+                properties.load(in);
+            }
+        } catch (IOException ignored) {
+            // Conserve les propriétés déjà chargées
+        }
+
+        String raw = properties.getProperty("fleet.uberDispatch", "nearest");
+        if (raw == null || raw.isBlank()) {
+            return "nearest";
+        }
+        String normalized = raw.trim().toLowerCase(Locale.ROOT);
+        return "fifo".equals(normalized) ? "fifo" : "nearest";
     }
 
     /** À la prise en charge : prend le client à bord. Au dépôt : le fait descendre et redevient libre. */
