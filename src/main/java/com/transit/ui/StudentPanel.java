@@ -10,6 +10,7 @@ import java.awt.Component;
 import java.awt.Font;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * La boîte « Vos fonctionnalités » du tableau de bord : c'est ici que les questions de
@@ -42,6 +43,16 @@ class StudentPanel extends JPanel {
         List<String> lines = new ArrayList<>();
         // TODO Q1 : plus longue attente avant de monter
         // TODO Q2 : clients en attente, ligne par ligne
+
+        Map<Integer, Integer> waitingByLine = snapshot.waitingByLine();
+        if (waitingByLine != null && !waitingByLine.isEmpty()) {
+            waitingByLine.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(entry -> lines.add(
+                    "Ligne " + entry.getKey() + " : " + entry.getValue() + " clients."
+                ));
+        }
+
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
