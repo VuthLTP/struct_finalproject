@@ -45,6 +45,7 @@ public final class Simulation implements Runnable {
     private final List<Customer> customers = new ArrayList<>();
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
+    private final EventLog eventLog = new EventLog();
     private final UberRequests uberRequests = new UberRequests();
     private final CustomerSpawner spawner;
 
@@ -68,7 +69,7 @@ public final class Simulation implements Runnable {
         }
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
         spawner = new CustomerSpawner(map, planner, random, settings.customers());
-        publishSnapshot();
+        publishSnapshot(List.of());
     }
 
     /** Les bus d'une ligne s'appellent 14A, 14B... et sont répartis également sur l'aller-retour. */
@@ -132,14 +133,15 @@ public final class Simulation implements Runnable {
         // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
         for (List<Ride> trip : spawner.nextTrips()) {
-            customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares));
+            customers.add(new Customer(nextCustomerId++, trip, tick, busStops, metrics, fares, eventLog));
             metrics.recordSpawn();
         }
-        publishSnapshot();
+        List<Event> recentEvents = eventLog.drain();
+        publishSnapshot(recentEvents);
     }
 
-    private void publishSnapshot() {
-        snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, tickPeriodNanos());
+    private void publishSnapshot(List<Event> recentEvents) {
+        snapshot = Snapshot.capture(tick, buses, ubers, customers, metrics, recentEvents,tickPeriodNanos());
     }
 
     private long tickPeriodNanos() {

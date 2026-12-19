@@ -1,5 +1,7 @@
 package com.transit.agent;
 
+import com.transit.engine.Event;
+import com.transit.engine.EventLog;
 import com.transit.metrics.Metrics;
 import com.transit.trip.BusRide;
 import com.transit.trip.Fares;
@@ -39,6 +41,7 @@ public final class Customer implements Agent {
     private final BusStops stops;
     private final Metrics metrics;
     private final Fares fares;
+    private final EventLog eventLog;
 
     private final AtomicReference<State> state = new AtomicReference<>(State.WAITING);
     private int rideIndex;
@@ -48,8 +51,13 @@ public final class Customer implements Agent {
     private long paidCents;
     private Bus bus;
 
-    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    /** Constructeur de compatibilité pour les tests sans journal d'événements. */
     public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares) {
+        this(id, trip, spawnTick, stops, metrics, fares, null);
+    }
+
+    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares, EventLog eventLog) {
         if (trip.isEmpty()) {
             throw new IllegalArgumentException("Customer " + id + " has nowhere to go");
         }
@@ -60,6 +68,7 @@ public final class Customer implements Agent {
         this.stops = stops;
         this.metrics = metrics;
         this.fares = fares;
+        this.eventLog = eventLog;
     }
 
    /**
@@ -97,6 +106,7 @@ public final class Customer implements Agent {
                 setState(State.IN_TRANSIT);
                 metrics.recordBoarding(currentTick - waitingSince);
                 payBusFareOnce();
+                publishEvent(currentTick, "client " + id + " monte " + candidate.id());
                 return;
             }
         }
@@ -155,11 +165,19 @@ public final class Customer implements Agent {
         if (rideIndex == trip.size() - 1) {
             setState(State.ARRIVED);
             metrics.recordDelivery(currentTick - spawnTick, paidCents);
+            publishEvent(currentTick, "client " + id + " arrive");
         } else {
             rideIndex++;
             waitingSince = currentTick;
             setState(State.WAITING);
             metrics.recordTransfer();
+            publishEvent(currentTick, "client " + id + " correspondance");
+        }
+    }
+
+    private void publishEvent(long tick, String text) {
+        if (eventLog != null) {
+            eventLog.publish(new Event(tick, text));
         }
     }
 

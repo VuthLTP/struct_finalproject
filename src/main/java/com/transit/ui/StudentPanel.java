@@ -1,5 +1,6 @@
 package com.transit.ui;
 
+import com.transit.engine.Event;
 import com.transit.engine.Snapshot;
 
 import javax.swing.BorderFactory;
@@ -25,6 +26,7 @@ class StudentPanel extends JPanel {
     private static final Font FONT = new Font("SansSerif", Font.PLAIN, 12);
     /** Largeur du texte, en pixels, pour qu'il passe à la ligne dans la boîte. */
     private static final int TEXT_WIDTH = 210;
+    private static final int MAX_EVENTS_SHOWN = 5;
     private static final String EMPTY = "Vos fonctionnalités s'afficheront ici. "
             + "Voir docs/QUESTIONS.md et les TODO Q1 à Q15 dans le code.";
 
@@ -42,25 +44,36 @@ class StudentPanel extends JPanel {
     void refresh(Snapshot snapshot) {
         List<String> lines = new ArrayList<>();
         // TODO Q1 : plus longue attente avant de monter
-        // TODO Q2 : clients en attente, ligne par ligne
 
-        Map<Integer, Integer> waitingByLine = snapshot.waitingByLine();
-        if (waitingByLine != null && !waitingByLine.isEmpty()) {
-            waitingByLine.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue()
-                    .reversed()
-                    .thenComparingInt(Map.Entry::getKey))
-                .limit(5)
-                .forEach(entry -> lines.add(
-                    "Ligne " + entry.getKey() + " : " + entry.getValue() + " clients."
-                ));
-        }
+        // TODO Q2 : clients en attente, ligne par ligne
+        // Map<Integer, Integer> waitingByLine = snapshot.waitingByLine();
+        // if (waitingByLine != null && !waitingByLine.isEmpty()) {
+        //     waitingByLine.entrySet().stream()
+        //         .sorted(Map.Entry.<Integer, Integer>comparingByValue()
+        //             .reversed()
+        //             .thenComparingInt(Map.Entry::getKey))
+        //         .limit(5)
+        //         .forEach(entry -> lines.add(
+        //             "Ligne " + entry.getKey() + " : " + entry.getValue() + " clients."
+        //         ));
+        // }
 
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
+
         // TODO Q8 : nombre de clients qui ont abandonné
+
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
+
         // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
+
         // TODO Q11 : les 10 derniers événements, le plus récent en haut
+        List<Event> events = snapshot.recentEvents();
+        if (events != null && !events.isEmpty()) {
+            events.stream()
+                .limit(MAX_EVENTS_SHOWN)
+                .forEach(event -> lines.add("[ " + event.tick() + " ] " + event.text()));
+        }
+
         show(lines.isEmpty() ? List.of(EMPTY) : lines);
     }
 
