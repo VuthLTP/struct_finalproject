@@ -10,11 +10,21 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TripPlannerTest {
 
     private static final int TRANSFER_MINUTES = 5;
+
+    @Test
+    void aSecondIdenticalRequestReturnsTheMemorizedTrip() {
+        TripPlanner planner = new TripPlanner(TestMaps.cross(), TRANSFER_MINUTES);
+        List<BusRide> first = planner.planByBus(0, 6);
+        assertSame(first, planner.planByBus(0, 6), "le second appel doit venir du cache, sans relancer Dijkstra");
+        assertEquals(List.of(new BusRide(7, 6, 2), new BusRide(5, 2, 0)), planner.planByBus(6, 0),
+                "le sens inverse est une autre paire, avec son propre trajet");
+    }
 
     @Test
     void directTripIsASingleRide() {
