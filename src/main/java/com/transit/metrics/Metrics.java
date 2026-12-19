@@ -1,6 +1,7 @@
 package com.transit.metrics;
 
 import com.transit.model.Time;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -22,15 +23,26 @@ public final class Metrics {
     private final LongAdder uberFares = new LongAdder();
     private final LongAdder uberRevenueCents = new LongAdder();
     private final LongAdder deliveredTripsPriceCents = new LongAdder();
+    /**
+     * Record de l'attente avant une montée, en ticks (Q1). Un {@code AtomicLong} et pas un {@code LongAdder} :
+     * un maximum se met à jour par comparaison avec la valeur actuelle, ce qu'un {@code LongAdder} ne sait pas faire.
+     */
+    private final AtomicLong longestWaitTicks = new AtomicLong();
 
     public void recordSpawn() {
         spawned.increment();
     }
 
-    // TODO Q1 (★) : garder la plus longue attente avec un AtomicLong (accumulateAndGet) — voir docs/QUESTIONS.md
+    // FAIT Q1 (★) : garder la plus longue attente avec un AtomicLong (accumulateAndGet) — voir docs/QUESTIONS.md
+    /**
+     * Appelée à chaque montée, en parallèle par les clients. Le record est remplacé de façon atomique :
+     * {@code accumulateAndGet} répète un {@code compareAndSet} tant qu'un autre thread l'a modifié entre-temps,
+     * donc il ne redescend jamais et ne rate aucune valeur.
+     */
     public void recordBoarding(long waitTicks) {
         boarded.increment();
         totalWaitTicks.add(waitTicks);
+        longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
     }
 
     /**
@@ -72,6 +84,11 @@ public final class Metrics {
     /** Attente moyenne à un arrêt avant chaque montée, en minutes simulées. */
     public double averageWaitMinutes() {
         return average(totalWaitTicks.sum(), boarded.sum());
+    }
+
+    /** La plus longue attente à un arrêt avant une montée, en minutes simulées (0 avant la première montée). */
+    public double longestWaitMinutes() {
+        return Time.ticksToMinutes(longestWaitTicks.get());
     }
 
     /** Trajet porte-à-porte moyen (attentes + courses + correspondances), en minutes simulées. */
