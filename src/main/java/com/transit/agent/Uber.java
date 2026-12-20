@@ -172,6 +172,12 @@ public final class Uber implements Agent {
                 movement.x(), movement.y(), onBoard ? 1 : 0, CAPACITY, customer == null);
     }
 
+    public void assign(Customer c) {
+        customer = c;
+        onBoard = false;
+        driveTo(c.currentRide().from());
+    }
+
     public String id() {
         return id;
     }

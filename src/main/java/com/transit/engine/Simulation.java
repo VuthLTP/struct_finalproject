@@ -61,6 +61,7 @@ public final class Simulation implements Runnable {
     private volatile int speed = 1;
     private volatile boolean paused;
     private volatile Snapshot snapshot;
+    private final CityMap map; // Pour Q12
 
 
     public Simulation(CityMap map, Settings settings) {
@@ -68,6 +69,7 @@ public final class Simulation implements Runnable {
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
         this.patienceTicks = settings.customers().patienceMinutes() * Time.TICKS_PER_SIM_MINUTE; // Element pour Q8
+        this.map = map; // Q12
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -127,6 +129,7 @@ public final class Simulation implements Runnable {
         // 2. Uber (en parallèle) : les Uber libres se disputent les demandes ouvertes
         // TODO Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
         uberRequests.refresh(customers);
+        Q12_Dispatcher.dispatch(ubers, uberRequests.open(), map);
         ubers.parallelStream().forEach(u -> u.update(tick));
 
         // 3. Clients (en parallèle), en deux temps : tout le monde descend, puis tout le monde monte.
@@ -147,8 +150,6 @@ public final class Simulation implements Runnable {
         for (int i = before;i < customers.size(); i++) {
             queue.add(customers.get(i));
         }
-
-
 
         // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
