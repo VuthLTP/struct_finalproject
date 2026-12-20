@@ -32,7 +32,8 @@ public final class Customer implements Agent {
         /** Réservé par un Uber qui est en route. */
         ASSIGNED,
         IN_TRANSIT,
-        ARRIVED
+        ARRIVED,
+        GAVE_UP // Ajout GAVE_UP pour Q8
     }
 
     private final int id;
@@ -158,6 +159,7 @@ public final class Customer implements Agent {
         }
     }
 
+
     // ------------------------------------------------------------------ commun
 
     /** Fin d'une course : soit le trajet est fini, soit le client attend la course suivante (une correspondance). */
@@ -197,6 +199,17 @@ public final class Customer implements Agent {
     public boolean isWaiting() {
         State s = state();
         return s == State.WAITING || s == State.ASSIGNED;
+    }
+
+    // Création d'une méthode pour Q8
+    public long spawnTick() {
+        return spawnTick;
+    }
+
+    public void giveUp() {
+        if (state.compareAndSet(State.WAITING, State.GAVE_UP)) {
+            metrics.recordGiveUp();
+        }
     }
 
     /** Le tick depuis lequel il attend sa course actuelle. */

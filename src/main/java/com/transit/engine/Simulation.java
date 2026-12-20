@@ -8,13 +8,16 @@ import com.transit.agent.UberRequests;
 import com.transit.metrics.Metrics;
 import com.transit.model.BusLine;
 import com.transit.model.CityMap;
+import com.transit.model.Time;
 import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
 import com.transit.trip.TripPlanner;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.concurrent.locks.LockSupport;
 
@@ -43,6 +46,8 @@ public final class Simulation implements Runnable {
     private final List<Bus> buses = new ArrayList<>();
     private final List<Uber> ubers = new ArrayList<>();
     private final List<Customer> customers = new ArrayList<>();
+    private final PriorityQueue<Customer> queue = new PriorityQueue<> (Comparator.comparingLong(c -> c.spawnTick())); // Element for Q8
+    private final long patienceTicks;
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
     private final EventLog eventLog = new EventLog();
@@ -57,10 +62,12 @@ public final class Simulation implements Runnable {
     private volatile boolean paused;
     private volatile Snapshot snapshot;
 
+
     public Simulation(CityMap map, Settings settings) {
         Random random = new Random(settings.seed());
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
+        this.patienceTicks = settings.customers().patienceMinutes() * Time.TICKS_PER_SIM_MINUTE; // Element pour Q8
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -130,6 +137,19 @@ public final class Simulation implements Runnable {
 
         // 4. Bilan (un par un)
         // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
+        while (!queue.isEmpty() && queue.peek().spawnTick() + patienceTicks <= tick) {
+            queue.poll().giveUp();
+        }
+        customers.removeIf(c -> c.state() == Customer.State.GAVE_UP);
+
+        int before = customers.size();
+
+        for (int i = before;i < customers.size(); i++) {
+            queue.add(customers.get(i));
+        }
+
+
+
         // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
         for (List<Ride> trip : spawner.nextTrips()) {

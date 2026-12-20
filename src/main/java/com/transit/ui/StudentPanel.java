@@ -63,6 +63,8 @@ class StudentPanel extends JPanel {
         
 
         // TODO Q8 : nombre de clients qui ont abandonné
+        lines.add("Abandons : " + snapshot.stats().gaveUp());
+
 
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
 

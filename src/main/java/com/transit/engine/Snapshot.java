@@ -92,7 +92,7 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
                 metrics.averageTripPriceCents(), metrics.longestWaitMinutes(),
-                averageOccupancy, busiestBus);                                                  //Q3
+                averageOccupancy, busiestBus, metrics.gaveUp());                                                  //Q3
 
         return new Snapshot(tick, vehicles, waiting, waitingByLine, stats, recenEvents, 
             System.nanoTime(), tickPeriodNanos);
@@ -119,6 +119,6 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
                         double averageWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
                         double averageTripPriceCents, double longestWaitMinutes,
-                        double averageOccupancy, VehicleView busiestBus) {
+                        double averageOccupancy, VehicleView busiestBus, long gaveUp) {
     }
 }

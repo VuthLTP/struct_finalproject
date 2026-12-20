@@ -23,6 +23,9 @@ public final class Metrics {
     private final LongAdder uberFares = new LongAdder();
     private final LongAdder uberRevenueCents = new LongAdder();
     private final LongAdder deliveredTripsPriceCents = new LongAdder();
+    // Ajout pour Q8
+    private final LongAdder gaveUp = new LongAdder();
+
     /**
      * Record de l'attente avant une montée, en ticks (Q1). Un {@code AtomicLong} et pas un {@code LongAdder} :
      * un maximum se met à jour par comparaison avec la valeur actuelle, ce qu'un {@code LongAdder} ne sait pas faire.
@@ -126,5 +129,13 @@ public final class Metrics {
 
     private static double average(long ticks, long count) {
         return count == 0 ? 0 : (double) ticks / count / Time.TICKS_PER_SIM_MINUTE;
+    }
+
+    // Ajout pour Q8
+    public void recordGiveUp() {
+        gaveUp.increment();
+    }
+    public long gaveUp() {
+        return gaveUp.sum();
     }
 }
