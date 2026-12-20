@@ -48,6 +48,7 @@ public final class Simulation implements Runnable {
     private final List<Customer> customers = new ArrayList<>();
     private final PriorityQueue<Customer> queue = new PriorityQueue<> (Comparator.comparingLong(c -> c.spawnTick())); // Element for Q8
     private final long patienceTicks;
+    private int nextQueuedId; // Nouvelle variable pour l'ajout de beug
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
     private final EventLog eventLog = new EventLog();
@@ -140,16 +141,16 @@ public final class Simulation implements Runnable {
 
         // 4. Bilan (un par un)
         // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
+        for (int i = customers.size() - 1; i >= 0 && customers.get(i).id() >= nextQueuedId; i--) {
+            queue.add(customers.get(i));
+        }
+        nextQueuedId = nextCustomerId;
+        
         while (!queue.isEmpty() && queue.peek().spawnTick() + patienceTicks <= tick) {
             queue.poll().giveUp();
         }
         customers.removeIf(c -> c.state() == Customer.State.GAVE_UP);
 
-        int before = customers.size();
-
-        for (int i = before;i < customers.size(); i++) {
-            queue.add(customers.get(i));
-        }
 
         // TODO Q11 (★★★) : vider le journal des événements (ConcurrentLinkedQueue) et garder les 10 derniers — voir docs/QUESTIONS.md
         customers.removeIf(c -> c.state() == Customer.State.ARRIVED);
