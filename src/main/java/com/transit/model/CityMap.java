@@ -92,6 +92,32 @@ public final class CityMap {
     }
 
     // TODO Q5 (★) : degré moyen, intersection la plus connectée, culs-de-sac (listes d'adjacence) — voir docs/QUESTIONS.md
+    public String graphPortrait() {
+        List<Integer> ids = intersectionIds();
+        int totalDegree = 0;
+        int bestId = -1;
+        int bestDegree = -1;
+        int deadEnds = 0;
+
+        for (int id : ids) {
+            int degree = neighbors(id).length;
+            totalDegree += degree;
+            if (degree > bestDegree) {
+                bestDegree = degree;
+                bestId = id;
+            }
+            if (degree == 1) {
+                deadEnds++;
+            }
+        }
+        double averageDegree = 0;
+        if (!ids.isEmpty()) {
+            averageDegree = (double) totalDegree / ids.size();
+        }
+        return String.format("[Graphe pour Q5] degre moyen %.2f, plus connectee : %d (degre %d), culs-de-sac : %d", averageDegree, bestId, bestDegree, deadEnds);
+    }
+    
+    
     public int width() {
         return width;
     }

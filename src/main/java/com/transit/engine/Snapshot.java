@@ -64,12 +64,35 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
 
         Map<Integer, Integer> waitingByLine = Map.copyOf(waitingByLineCount);                   //Q2
 
-        // TODO Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
-        int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
+        // Q3 : taux d'occupation moyen des bus et bus le plus chargé, en un seul parcours des véhicules
+        long totalPassengers = 0;                                                               //Q3
+        long totalSeats = 0;                                                                    //Q3
+        int fullBuses = 0;
+        VehicleView busiestBus = null;                                                          //Q3
+        for (VehicleView v : vehicles) {                                                        //Q3
+            if (v.kind() != VehicleView.Kind.BUS) {                                             //Q3
+                continue; // on ne compte pas les Uber
+            }
+            totalPassengers += v.passengers();                                                  //Q3
+            totalSeats += v.capacity();                                                         //Q3
+            if (v.isFull()) {
+                fullBuses++;
+            }
+            // Le plus chargé = le plus grand taux passagers / places. On compare
+            // a/b > c/d par a*d > c*b : pas de division, donc ni division entière ni division par zéro.
+            if (busiestBus == null
+                    || (long) v.passengers() * busiestBus.capacity() > (long) busiestBus.passengers() * v.capacity()) { //Q3
+                busiestBus = v;                                                                 //Q3
+            }
+        }
+        // (double) avant la division : sinon long / long est une division entière (souvent 0).
+        double averageOccupancy = totalSeats == 0 ? 0.0 : (double) totalPassengers / totalSeats; //Q3
+
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
-                metrics.averageTripPriceCents(), metrics.longestWaitMinutes());
+                metrics.averageTripPriceCents(), metrics.longestWaitMinutes(),
+                averageOccupancy, busiestBus);                                                  //Q3
 
         return new Snapshot(tick, vehicles, waiting, waitingByLine, stats, recenEvents, 
             System.nanoTime(), tickPeriodNanos);
@@ -86,10 +109,16 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
         return tick / Time.TICKS_PER_SIM_MINUTE;
     }
 
-    /** Les chiffres du tableau de bord à la fin du tick. Les durées sont en minutes simulées. */
+    /**
+     * Les chiffres du tableau de bord à la fin du tick. Les durées sont en minutes simulées.
+     *
+     * @param averageOccupancy taux d'occupation moyen des bus, entre 0 et 1 (somme des passagers ÷ somme des places)
+     * @param busiestBus       le bus le plus chargé (plus grand taux passagers / places), ou null s'il n'y a aucun bus
+     */
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
                         double averageWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
-                        double averageTripPriceCents, double longestWaitMinutes) {
+                        double averageTripPriceCents, double longestWaitMinutes,
+                        double averageOccupancy, VehicleView busiestBus) {
     }
 }

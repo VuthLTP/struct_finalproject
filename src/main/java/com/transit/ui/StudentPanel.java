@@ -60,6 +60,7 @@ class StudentPanel extends JPanel {
         // }
 
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
+        
 
         // TODO Q8 : nombre de clients qui ont abandonné
 

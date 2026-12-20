@@ -41,6 +41,9 @@ public class Main {
                 map.nodeCount(), map.edges().size(), map.busLines().size(), settings.city().busLines(),
                 (System.nanoTime() - start) / 1_000_000);
 
+                
+                System.out.println(map.graphPortrait());
+
         // TODO Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db (SELECT, JOIN, GROUP BY) — voir docs/QUESTIONS.md
         Simulation simulation = new Simulation(map, settings);
         simulation.start();
