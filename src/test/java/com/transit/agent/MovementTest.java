@@ -1,6 +1,7 @@
 package com.transit.agent;
 
 import com.transit.engine.Simulation;
+import com.transit.model.CityMap;
 import com.transit.model.TestMaps;
 import com.transit.model.Time;
 
