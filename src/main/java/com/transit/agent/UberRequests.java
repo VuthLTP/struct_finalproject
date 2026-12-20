@@ -2,10 +2,10 @@ package com.transit.agent;
 
 import com.transit.trip.UberRide;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.List;
 
 /**
@@ -20,7 +20,7 @@ public final class UberRequests {
 
     // TODO Q6 (★★) : stratégie « premier arrivé, premier servi » avec une file (ArrayDeque) — voir docs/QUESTIONS.md
 
-    private Deque<Customer> fifoQueue = new ArrayDeque<>();
+    private Deque<Customer> fifoQueue = new ConcurrentLinkedDeque<>();
 
     public void refresh(List<Customer> customers) {
         //List<Customer> requests = new ArrayList<>();
@@ -34,7 +34,7 @@ public final class UberRequests {
         // Plus ancien = waitingSince() plus petit -> placé en tête de file (premier arrivé, premier servi)
         waitingCustomers.sort(Comparator.comparingLong(Customer::waitingSince));
 
-        Deque<Customer> nextQueue = new ArrayDeque<>(waitingCustomers.size());
+        Deque<Customer> nextQueue = new ConcurrentLinkedDeque<>();
         for (Customer c : waitingCustomers) {
             nextQueue.addLast(c);
         }

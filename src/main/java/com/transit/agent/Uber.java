@@ -40,18 +40,23 @@ public final class Uber implements Agent {
     public static final int CAPACITY = 1;
 
     public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests) {
+    this(id, map, startNode, random, requests, resolveDispatchStrategy());
+}
+
+    /** @param dispatchStrategy "nearest" ou "fifo" (utile pour tester une stratégie précise) */
+    public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests, String dispatchStrategy) {
         this.id = id;
         this.map = map;
         this.movement = new Movement(map, startNode);
         this.random = random;
         this.requests = requests;
-        this.dispatchStategy = resolveDispatchStrategy();
+        this.dispatchStategy = dispatchStrategy;
     }
 
     @Override
     public void update(long currentTick) {
         if (customer == null) {
-            claimNearestRequest();
+            claimRequest();
         }
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
